@@ -18,7 +18,16 @@ async function setup() {
   noStroke();
 
   // Load image
-  img = await loadImage("forest.png");
+  function preload() {
+  img = loadImage("forest.png");
+}
+
+function setup() {
+  createPosterCanvas();
+  noStroke();
+
+  createParticles();
+}
 
   // Create particles
   createParticles();
