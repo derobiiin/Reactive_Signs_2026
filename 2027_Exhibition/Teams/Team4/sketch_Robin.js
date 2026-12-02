@@ -18,7 +18,7 @@ async function setup() {
   noStroke();
 
   // Load image
-  img = await loadImage("forest.png");
+  img = await loadImage("forest.jpg");
 
   // Create particles
   createParticles();
