@@ -1,5 +1,5 @@
 // Reactive Signs 2026
-// Interactive Forest Poster
+// Interactive Forest Poster – Grayscale
 
 // Global variables
 let img;
@@ -18,7 +18,10 @@ async function setup() {
   noStroke();
 
   // Load image
-  img = await loadImage("forest.jpg");
+  img = await loadImage("forest.png");
+
+  // Convert image to grayscale
+  img.filter(GRAY);
 
   // Create particles
   createParticles();
@@ -64,7 +67,7 @@ function createParticles() {
 }
 
 function draw() {
-  background(12, 18, 15);
+  background(0);
 
   if (!img || particles.length === 0) {
     return;
