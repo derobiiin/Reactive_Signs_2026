@@ -22,25 +22,31 @@ let damping = 0.985;
 
 let positionStrength = 0.0008;
 
+// Tracking
+let posterX = 0.5;
+let posterY = 0.5;
+let previousX = 0.5;
+
+let scrollPosition = 0;
 
 // ==========================================
 // SETUP
 // ==========================================
 
 function setup() {
-  function setup() {
   createCanvas(480, 1200);
   pixelDensity(1);
   noStroke();
 
   for (let i = 0; i < blobCount; i++) {
-    blobs.push(createBlob(
-      random(width),
-      random(height)
-    ));
+    blobs.push(
+      createBlob(
+        random(width),
+        random(height)
+      )
+    );
   }
 }
-
 
 // ==========================================
 // FLÜSSIGKEITSFORM
@@ -62,6 +68,28 @@ function createBlob(x, y) {
   };
 }
 
+// ==========================================
+// INPUT TRACKING
+// ==========================================
+
+function mouseMoved() {
+  posterX = constrain(mouseX / width, 0, 1);
+  posterY = constrain(mouseY / height, 0, 1);
+}
+
+function mouseDragged() {
+  posterX = constrain(mouseX / width, 0, 1);
+  posterY = constrain(mouseY / height, 0, 1);
+}
+
+function mouseWheel(event) {
+  scrollPosition += event.delta;
+  scrollPosition = constrain(scrollPosition, 0, height);
+
+  posterY = scrollPosition / height;
+
+  return false;
+}
 
 // ==========================================
 // DRAW
@@ -71,22 +99,25 @@ function draw() {
 
   background(0);
 
+  // ========================================
   // POSITION TRACKING
-  let posterX = poster.position.x;
-  let posterY = poster.posNormal.y;
+  // ========================================
+
+  let currentX = posterX;
+  let currentY = posterY;
 
   // X-POSITION: CHROME-LICHT
   let lightAngle = map(
-    posterX,
+    currentX,
     0,
-    poster.vw,
+    1,
     -PI,
     PI
   );
 
   // Y-POSITION: GRÖSSE
   let sizeFactor = map(
-    posterY,
+    currentY,
     0,
     1,
     minSize,
@@ -94,9 +125,8 @@ function draw() {
   );
 
   // BEWEGUNG
-  let mx = posterX - (poster.previousX || posterX);
+  let mx = currentX - previousX;
   let my = 0;
-
 
   // ========================================
   // FLÜSSIGKEITSBEWEGUNG
@@ -104,14 +134,14 @@ function draw() {
 
   for (let b of blobs) {
 
-    let dx = posterX - b.x;
-    let dy = posterY * height - b.y;
+    let dx = currentX * width - b.x;
+    let dy = currentY * height - b.y;
 
     b.vx += dx * attraction;
     b.vy += dy * attraction;
 
     b.vx += my * mouseInfluence;
-    b.vy -= mx * mouseInfluence;
+    b.vy -= mx * width * mouseInfluence;
 
     b.vx += (b.homeX - b.x) * positionStrength;
     b.vy += (b.homeY - b.y) * positionStrength;
@@ -130,15 +160,18 @@ function draw() {
     b.x += b.vx;
     b.y += b.vy;
 
+    // RANDKOLLISIONEN
+
     if (b.x < 0 || b.x > width) {
       b.vx *= -1;
+      b.x = constrain(b.x, 0, width);
     }
 
     if (b.y < 0 || b.y > height) {
       b.vy *= -1;
+      b.y = constrain(b.y, 0, height);
     }
   }
-
 
   // ========================================
   // CHROME BITMAP RENDERING
@@ -182,6 +215,8 @@ function draw() {
           ny /= normalLength;
         }
 
+        // LICHTRICHTUNG
+
         let lx = cos(lightAngle);
         let ly = sin(lightAngle);
 
@@ -191,6 +226,8 @@ function draw() {
         );
 
         let angle = atan2(ny, nx);
+
+        // REFLEXIONEN
 
         let reflection = sin(
           angle * 3 +
@@ -204,6 +241,8 @@ function draw() {
           lightAngle * 2
         );
 
+        // CHROME SHADING
+
         let chrome =
           35 +
           pow(diffuse, 2) * 120 * chromeContrast +
@@ -212,11 +251,15 @@ function draw() {
 
         chrome = constrain(chrome, 0, 255);
 
+        // KANTENWEICHHEIT
+
         let edge = constrain(
           (field - 1) * 3,
           0,
           1
         );
+
+        // DOT RENDERING
 
         let dotSize = map(
           chrome,
@@ -234,14 +277,14 @@ function draw() {
     }
   }
 
-  poster.previousX = posterX;
+  previousX = currentX;
 }
-
 
 // ==========================================
 // RESIZE
 // ==========================================
 
 function windowResized() {
-  createPosterCanvas();
+  // Posterformat beibehalten
+  resizeCanvas(480, 1200);
 }
