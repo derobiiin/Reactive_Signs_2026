@@ -28,8 +28,9 @@ let positionStrength = 0.0008;
 // ==========================================
 
 function setup() {
-  createPosterCanvas();
-
+  function setup() {
+  createCanvas(480, 1200);
+  pixelDensity(1);
   noStroke();
 
   for (let i = 0; i < blobCount; i++) {
