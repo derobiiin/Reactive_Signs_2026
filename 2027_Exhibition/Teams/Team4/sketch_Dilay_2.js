@@ -1,7 +1,7 @@
 
 // Reactive Signs 2026
 // Amelia's poster variant
-// VERSION 3.3 — LIQUID WATER / MOUSE INTERACTION
+// VERSION 3.3 — LIQUID WATER / POSTER POSITION
 
 let startX = [];
 let startY = [];
@@ -26,7 +26,7 @@ let fluidSpeed = 0.008;
 let fluidStrength = 180;
 
 function setup() {
-  createCanvas(windowWidth, windowHeight);
+  createPosterCanvas();
   pixelDensity(1);
   noStroke();
   rectMode(CENTER);
@@ -47,9 +47,9 @@ function draw() {
 
   let time = frameCount * fluidSpeed;
 
-  // Mouse tracking replaces poster tracking
-  let trackedX = constrain(mouseX, 0, width);
-  let trackedY = constrain(mouseY / height, 0, 1);
+  // ORIGINAL POSTER POSITION TRACKING
+  let trackedX = poster.position.x;
+  let trackedY = poster.posNormal.y;
 
   // X-axis: merging and splitting
   let targetMerge = constrain(trackedX / width, 0, 1);
@@ -188,7 +188,7 @@ function draw() {
         normalY /= normalLength;
         normalZ /= normalLength;
 
-        // Light source follows the mouse
+        // Light source follows poster position
         let lightX = trackedX - x;
         let lightY = height / 2 - y;
         let lightZ = lightHeight;
@@ -235,7 +235,7 @@ function draw() {
 
         let highlight = pow(reflection, 20);
 
-        // Distance from the tracked light source
+        // Distance from tracked light source
         let lightDistance = dist(
           trackedX,
           height / 2,
@@ -266,7 +266,7 @@ function draw() {
 
         light = constrain(light, 0, 1);
 
-        // Softer, overlapping surface elements
+        // Softer overlapping surface elements
         let size = map(light, 0, 1, 9, 17);
 
         size += noise(x * 0.02, y * 0.02, time) * 3;
@@ -277,11 +277,8 @@ function draw() {
         }
 
         // Organic placement
-        let px =
-          x + noise(x * 0.8, y) * 2;
-
-        let py =
-          y + noise(x, y * 0.8) * 2;
+        let px = x + noise(x * 0.8, y) * 2;
+        let py = y + noise(x, y * 0.8) * 2;
 
         // Connected shadow regions
         let shadow = noise(
@@ -308,7 +305,6 @@ function draw() {
             type: "circle"
           });
 
-        // Softer white reflections
         } else if (light > 0.45) {
 
           whiteShapes.push({
@@ -318,12 +314,9 @@ function draw() {
             type: "circle"
           });
 
-        // Gray liquid surface
         } else if (light > 0.25) {
 
-          fill(
-            map(light, 0.25, 0.45, 115, 205)
-          );
+          fill(map(light, 0.25, 0.45, 115, 205));
 
           circle(
             px,
@@ -331,36 +324,21 @@ function draw() {
             size * (0.9 + edge * 0.25)
           );
 
-          // Soft dark center
           if (selection < 0.35) {
             fill(8, 150);
-            circle(
-              px,
-              py,
-              size * 0.35
-            );
+            circle(px, py, size * 0.35);
           }
 
-        // Dark liquid shadows
         } else {
 
           if (shadow > 0.48 && field > 0.25) {
 
             fill(100, 180);
-
-            circle(
-              px,
-              py,
-              size * 0.95
-            );
+            circle(px, py, size * 0.95);
 
             if (selection > 0.8) {
               fill(8);
-              circle(
-                px,
-                py,
-                size * 0.45
-              );
+              circle(px, py, size * 0.45);
             }
           }
         }
@@ -370,12 +348,8 @@ function draw() {
 
   // Draw white reflections on top
   for (let s of whiteShapes) {
-
     fill(255);
-
-    if (s.type === "circle") {
-      circle(s.x, s.y, s.size);
-    }
+    circle(s.x, s.y, s.size);
   }
 }
 
@@ -383,9 +357,4 @@ function draw() {
 function smoothstep(a, b, x) {
   let t = constrain((x - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
-}
-
-// Responsive canvas
-function windowResized() {
-  resizeCanvas(windowWidth, windowHeight);
 }
