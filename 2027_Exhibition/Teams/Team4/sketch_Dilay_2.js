@@ -1,6 +1,7 @@
 
 // REACTIVE SIGNS 2026
-// AMELIA — VERSION 3: LIQUID REFLECTION
+// AMELIA — VERSION 3.1
+// LIQUID REFLECTION FIX
 
 let startX = [];
 let startY = [];
@@ -16,19 +17,15 @@ let movement = 0;
 
 let spacing = 9;
 
-// Water settings
 let fluidSpeed = 0.004;
-let fluidStrength = 65;
-let rippleStrength = 18;
+let fluidStrength = 45;
+let rippleStrength = 22;
 
-// Reflection settings
-let lightHeight = 180;
-let lightRange = 380;
-let reflectionPower = 32;
+let lightHeight = 220;
+let lightRange = 550;
 
-// Liquid settings
-let fieldThreshold = 0.055;
-let edgeThreshold = 0.22;
+let fieldThreshold = 0.008;
+let edgeThreshold = 0.12;
 
 function setup() {
   createPosterCanvas();
@@ -40,10 +37,10 @@ function setup() {
     startX[i] = random(40, width - 40);
     startY[i] = random(40, height - 40);
 
-    targetX[i] = random(width * 0.3, width * 0.7);
-    targetY[i] = random(height * 0.3, height * 0.7);
+    targetX[i] = random(width * 0.2, width * 0.8);
+    targetY[i] = random(height * 0.2, height * 0.8);
 
-    radius[i] = random(35, 65);
+    radius[i] = random(55, 95);
     phase[i] = random(TWO_PI);
   }
 }
@@ -53,112 +50,91 @@ function draw() {
 
   let time = frameCount * fluidSpeed;
 
-  // TRACKING
   let trackedX = constrain(poster.position.x, 0, width);
   let trackedY = constrain(poster.posNormal.y, 0, 1);
 
-  // LEFT TO RIGHT: MOVING REFLECTION
+  // Horizontal reflection movement
   let targetMovement = map(
     trackedX, 0, width, -width * 0.3, width * 0.3
   );
 
   movement = lerp(movement, targetMovement, 0.04);
 
-  // BACKWARD MOVEMENT: LIQUID TRANSFORMATION
+  // Liquid transformation
   let depth = pow(trackedY, 1.7);
 
   let targetMerge = map(depth, 0.15, 0.85, 0, 1);
+
   merge = lerp(
     merge,
     constrain(targetMerge, 0, 1),
     0.035
   );
 
-  let targetScale = map(depth, 0, 1, 0.65, 2.8);
-  scaleAmount = lerp(scaleAmount, targetScale, 0.04);
+  let targetScale = map(depth, 0, 1, 0.9, 2.5);
 
-  let water = smoothstep(0.15, 0.95, depth);
-
-  // REFLECTION LIGHT POSITION
-  let lightX = lerp(
-    trackedX,
-    width * 0.5 + movement,
-    0.15
+  scaleAmount = lerp(
+    scaleAmount, targetScale, 0.04
   );
 
+  let water = smoothstep(0.1, 0.9, depth);
+
+  let lightX = trackedX;
   let lightY = height * 0.35;
 
   let currentX = [];
   let currentY = [];
   let highlights = [];
 
-  // PARTICLE MOVEMENT AND MERGING
+  // Particle movement
   for (let i = 0; i < num; i++) {
 
     let driftX = map(
       noise(startX[i] * 0.003, time),
-      0, 1, -100, 100
+      0, 1, -90, 90
     );
 
     let driftY = map(
       noise(startY[i] * 0.003, time + 100),
-      0, 1, -100, 100
+      0, 1, -90, 90
     );
 
     let orbit = time * 0.7 + phase[i];
 
-    let orbitX = cos(orbit) * 25 * (1 - merge);
-    let orbitY = sin(orbit) * 25 * (1 - merge);
-
     currentX[i] =
       lerp(startX[i], targetX[i], merge)
-      + driftX * (1 - merge * 0.5)
+      + driftX
       + movement * 0.35
-      + orbitX;
+      + cos(orbit) * 20 * (1 - merge);
 
     currentY[i] =
       lerp(startY[i], targetY[i], merge)
-      + driftY * (1 - merge * 0.5)
-      + orbitY;
+      + driftY
+      + sin(orbit) * 20 * (1 - merge);
   }
 
-  // LIQUID SURFACE
+  // Liquid surface
   for (let x = 0; x < width; x += spacing) {
     for (let y = 0; y < height; y += spacing) {
 
-      // ORGANIC WATER DISTORTION
-      let waveX = x;
-      let waveY = y;
-
-      waveX += map(
+      let waveX = x + map(
         noise(x * 0.004, y * 0.004, time),
         0, 1, -fluidStrength, fluidStrength
       );
 
-      waveY += map(
+      let waveY = y + map(
         noise(x * 0.004 + 500, y * 0.004, time),
         0, 1, -fluidStrength, fluidStrength
       );
 
-      // HORIZONTAL RIPPLE MOVEMENT
       waveY += sin(
-        x * 0.018 - time * 3 + movement * 0.012
+        x * 0.018 - time * 3
       ) * rippleStrength;
 
-      waveX += cos(
-        y * 0.016 + time * 2
-      ) * rippleStrength * 0.5;
-
-      // SECONDARY WATER WAVES
       waveY += sin(
-        x * 0.035 + time * 2.5
-      ) * 7 * water;
+        x * 0.035 + time * 2
+      ) * 12 * water;
 
-      waveX += cos(
-        y * 0.025 - time * 2
-      ) * 8 * water;
-
-      // LIQUID FIELD AND SURFACE GRADIENT
       let field = 0;
       let gradientX = 0;
       let gradientY = 0;
@@ -173,9 +149,7 @@ function draw() {
         let distanceSquared =
           dx * dx + dy * dy + 1;
 
-        let influence =
-          (r * r) / distanceSquared;
-
+        let influence = r * r / distanceSquared;
         let strength = influence * influence;
 
         field += strength;
@@ -187,22 +161,15 @@ function draw() {
           4 * strength * dy / distanceSquared;
       }
 
-      // SURFACE THRESHOLD
       if (field < fieldThreshold) continue;
 
-      // CALCULATE SURFACE NORMALS
-      let normalX = -gradientX * 30;
-      let normalY = -gradientY * 30;
+      // Surface normals
+      let normalX = -gradientX * 25;
+      let normalY = -gradientY * 25;
       let normalZ = 1;
 
-      // ADD NATURAL WATER RIPPLE NORMALS
-      normalX += cos(
-        x * 0.025 + time * 2
-      ) * 0.3 * water;
-
-      normalY += sin(
-        y * 0.025 - time * 2
-      ) * 0.3 * water;
+      normalX += cos(x * 0.025 + time * 2) * 0.4 * water;
+      normalY += sin(y * 0.025 - time * 2) * 0.4 * water;
 
       let normalLength = sqrt(
         normalX * normalX +
@@ -214,7 +181,7 @@ function draw() {
       normalY /= normalLength;
       normalZ /= normalLength;
 
-      // LIGHT DIRECTION
+      // Light direction
       let lx = lightX - x;
       let ly = lightY - y;
       let lz = lightHeight;
@@ -227,7 +194,7 @@ function draw() {
       ly /= lightDistance;
       lz /= lightDistance;
 
-      // DIFFUSE LIGHT
+      // Diffuse lighting
       let diffuse = max(
         0,
         normalX * lx +
@@ -235,7 +202,7 @@ function draw() {
         normalZ * lz
       );
 
-      // SPECULAR WATER REFLECTION
+      // Specular reflection
       let hx = lx;
       let hy = ly;
       let hz = lz + 1;
@@ -255,78 +222,57 @@ function draw() {
         normalZ * hz
       );
 
-      let reflection = pow(
-        specular,
-        reflectionPower
+      let reflection = pow(specular, 18);
+
+      let falloff = 1 / (
+        1 + (dist(lightX, lightY, x, y) /
+        lightRange) ** 2
       );
 
-      // REFLECTION INTENSITY
-      let falloff =
-        1 / (1 + (dist(lightX, lightY, x, y) /
-        lightRange) ** 2);
-
-      // MOVING HORIZONTAL LIGHT BAND
+      // Moving reflection band
       let lightBand = exp(
-        -pow(
-          (x - lightX) / (width * 0.18),
-          2
-        )
+        -pow((x - lightX) / (width * 0.22), 2)
       );
 
-      // COMBINE LIGHT SOURCES
       let light =
-        0.10 +
-        diffuse * 0.55 * falloff +
-        reflection * 1.8 * falloff +
-        lightBand * 0.35 * water;
+        0.32 +
+        diffuse * 0.65 * falloff +
+        reflection * 2.2 * falloff +
+        lightBand * 0.55 * water;
 
-      // SURFACE EDGE REFLECTION
       let rim = pow(1 - normalZ, 2);
 
-      light += rim * 0.35 * water;
+      light += rim * 0.5 * water;
 
-      light = constrain(light, 0, 1);
-
-      // LIQUID SURFACE TEXTURE
       let texture = noise(
         waveX * 0.012,
         waveY * 0.012,
         time
       );
 
-      light += map(texture, 0, 1, -0.08, 0.08);
+      light += map(texture, 0, 1, -0.05, 0.08);
+
       light = constrain(light, 0, 1);
 
-      // PARTICLE SIZE
-      let size = map(light, 0, 1, 4, 13);
+      let size = map(light, 0, 1, 5, 14);
 
-      size += noise(x * 0.02, y * 0.02);
-      size *= 1 + water * 0.25;
+      size *= 1 + water * 0.3;
 
-      // EDGE GRADIENT
-      let edge = constrain(
-        map(field, fieldThreshold, edgeThreshold, 0, 1),
-        0, 1
-      );
-
-      // GEOMETRIC PLACEMENT
       let px = x + noise(x * 0.08, y * 0.08) * 2;
       let py = y + noise(x * 0.08 + 500, y * 0.08) * 2;
 
-      let selection = noise(x * 0.12, y * 0.12);
-
-      // DARK TRANSITION AREAS
+      // Edge shading
       if (field < edgeThreshold) {
 
-        let gray = map(edge, 0, 1, 15, 145);
+        let edge = constrain(
+          map(field, fieldThreshold, edgeThreshold, 0, 1),
+          0, 1
+        );
 
-        fill(gray);
+        fill(map(edge, 0, 1, 35, 155));
         circle(px, py, size * edge);
 
-      }
-
-      // BRIGHT SPECULAR REFLECTIONS
-      else if (light > 0.78) {
+      } else if (light > 0.72) {
 
         highlights.push({
           x: px,
@@ -335,55 +281,35 @@ function draw() {
           brightness: 255
         });
 
-      }
-
-      // WHITE REFLECTIVE SURFACE
-      else if (light > 0.48) {
+      } else if (light > 0.42) {
 
         highlights.push({
           x: px,
           y: py,
           size: size,
-          brightness: map(light, 0.48, 0.78, 205, 250)
+          brightness: map(light, 0.42, 0.72, 190, 255)
         });
 
-      }
+      } else if (light > 0.20) {
 
-      // SILVER WATER
-      else if (light > 0.25) {
+        fill(map(light, 0.20, 0.42, 90, 195));
+        circle(px, py, size);
 
-        let gray = map(light, 0.25, 0.48, 90, 195);
+      } else {
 
-        fill(gray);
-
-        if (selection > 0.55) {
-          square(px, py, size * 0.85);
-        } else {
-          circle(px, py, size * 0.85);
-        }
-
-      }
-
-      // DARK WATER SHADOWS
-      else {
-
-        fill(map(light, 0, 0.25, 25, 90));
-        circle(px, py, size * 0.75);
-
+        fill(65);
+        circle(px, py, size * 0.8);
       }
     }
   }
 
-  // DRAW REFLECTIONS ABOVE THE SURFACE
-  noStroke();
-
+  // Draw highlights
   for (let s of highlights) {
     fill(s.brightness);
     circle(s.x, s.y, s.size);
   }
 }
 
-// SMOOTH TRANSITION FUNCTION
 function smoothstep(a, b, x) {
   let t = constrain((x - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
