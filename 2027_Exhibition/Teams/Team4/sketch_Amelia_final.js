@@ -52,8 +52,8 @@ let shapeScale = 1;  // Size of geometric shapes relative to the grid
 
 // Fluid settings
 let fluidSpeed = 0.0028; // Speed of organic movement
-let whirlRadius = 150;   // Radius of the whirlpool
-let whirlSpeed = 18;    // Rotation speed of the whirlpool
+let whirlRadius = 220;   // Radius of the whirlpool
+let whirlSpeed = 8.5;    // Rotation speed of the whirlpool
 
 // Edge settings
 // Thresholds determine where the liquid becomes visible.
@@ -558,7 +558,7 @@ function draw() {
         // This prevents shapes from randomly flickering every frame.
 
         let shapeSelection = ((sin(col * 127.1 + row * 311.7)
-          * 43758.5453 % 1 + 1) % 1);
+          * 50000 % 1 + 1) % 1);
 
 
         // IF / ELSE IF / ELSE [CLASS]
