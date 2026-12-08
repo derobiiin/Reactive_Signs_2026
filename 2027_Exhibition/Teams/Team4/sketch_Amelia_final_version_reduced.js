@@ -11,25 +11,26 @@ let targetX = [];
 let targetY = [];
 let radius = [];
 
-let num = 70;
-let merge = 0;
-let scaleAmount = 1;
-let movement = 0;
-let whirl = 0;
+// Interaction variables
+let num = 24;         // Number of invisible water drops
+let merge = 0;        // Progress of merging (0–1)
+let scaleAmount = 1;  // Growth of the drops
+let movement = 0;     // Horizontal displacement
+let whirl = 0;       // Transformation into a whirl
 
 // Grid settings
-let columns = 40;
-let spacing;
-let shapeScale = 1;
+let columns = 60;    
+let spacing;         
+let shapeScale = 1;  
 
 // Fluid settings
-let fluidSpeed = 0.0028;
-let whirlRadius = 220;
-let whirlSpeed = 10;
+let fluidSpeed = 0.0028; 
+let whirlRadius = 220;   
+let whirlSpeed = 10;     
 
 // Edge settings
-let fieldThreshold = 0.035;
-let edgeThreshold = 0.35;
+let fieldThreshold = 0.035; // Minimum influence needed to draw a shape
+let edgeThreshold = 0.35;   // Transition between edge and liquid surface
 
 function setup() {
   createPosterCanvas();
@@ -37,16 +38,19 @@ function setup() {
   noStroke();
   rectMode(CENTER);
 
-  // Distribution of liquid pools
+  // DISTRIBUTION OF LIQUID POOLS
+  // Six predefined areas towards which the drops move.
+  // Positions are relative to the width and height of the canvas.
   let poolX = [width * 0.15, width * 0.8, width * 0.35, width * 0.85, width * 0.1, width * 0.6];
-
   let poolY = [height * 0.15, height * 0.25, height * 0.43, height * 0.55, height * 0.78, height * 0.9];
 
-  // Initialize individual drops
+  // Initialize individual drops with random positions
   for (let i = 0; i < num; i++) {
     startX[i] = random(40, width - 40);
     startY[i] = random(40, height - 40);
 
+    // Modulo distributes the 24 drops among the 6 pools.
+    // After the last pool, the sequence starts again.
     let group = i % poolX.length;
     targetX[i] = poolX[group] + random(-120, 120);
     targetY[i] = poolY[group] + random(-100, 100);
@@ -81,7 +85,7 @@ function draw() {
   scaleAmount = lerp(scaleAmount, targetScale, 0.035);
 
   // Merging of drops
-  let targetMerge = map(normalizedY, 0.65, 0.7, 0, 1);
+  let targetMerge = map(normalizedY, 0.6, 0.65, 0, 1);
   merge = lerp(merge, constrain(targetMerge, 0, 1), 0.025);
 
   // Transition into whirlpool
@@ -90,7 +94,6 @@ function draw() {
 
   // Whirlpool center
   let whirlX = width / 2 + movement * 0.5 + sin(time * 2) * 45 * whirl;
-
   let whirlY = height * 0.5 + cos(time * 1.5) * 65 * whirl;
 
   let currentX = [];
@@ -99,8 +102,8 @@ function draw() {
   // Movement of individual drops
   for (let i = 0; i < num; i++) {
 
-    let driftX = map(noise(startX[i] * 0.003, startY[i] * 0.003, time), 0, 1, -70, 70); //reduce autonomous movement
-    let driftY = map(noise(startX[i] * 0.003 + 500, startY[i] * 0.003, time), 0, 1, -80, 80);
+    let driftX = map(noise(startX[i] * 0.003, startY[i] * 0.003, time), 0, 1, -140, 140); //reduce autonomous movement (noise)
+    let driftY = map(noise(startX[i] * 0.003 + 500, startY[i] * 0.003, time), 0, 1, -160, 160);
 
     let freeX = lerp(startX[i], targetX[i], merge) + movement + driftX;      
     let freeY = lerp(startY[i], targetY[i], merge) + driftY;
@@ -122,9 +125,11 @@ function draw() {
   }
 
   // Scale of liquid drops
-  let mergeScale = lerp(1, 0.8, merge);
+let localScale = lerp(scaleAmount, 2.8, whirl);
 
-  let localScale = lerp(scaleAmount * mergeScale, scaleAmount * 0.85, whirl);
+/*changes made:  
+let mergeScale = lerp(1, 0.8, merge);
+let localScale = lerp(scaleAmount * mergeScale, scaleAmount * 0.85, whirl);n */
 
   // Regular grid
   for (let col = 0; col < columns; col++) {
@@ -209,83 +214,65 @@ function draw() {
 
         // Outer gradient
         if (field < edgeThreshold) {
-
           let edge = map(field, fieldThreshold, edgeThreshold, 0, 1);
           edge = pow(constrain(edge, 0, 1), 0.75);
-
           let edgeSize = map(edge, 0, 1, 0, 5) * shapeScale;
           let edgeGray = map(edge, 0, 1, 8, 145);
-
           let blackAmount = constrain(
             map(edge, 0, 0.5, 1, 0), 0, 1);
 
           if (edge < 0.5 && shapeSelection < blackAmount) {
-
             fill(8);
             circle(px, py, edgeSize);
 
           } else {
-
             fill(edgeGray);
             circle(px, py, edgeSize);
           }
 
         // Brightest circles
         } else if (light > 0.85) {
-
           fill(255);
           circle(px, py, size * 1.05);
 
         // White circles
         } else if (light > 0.51) {
-
           let brightness = constrain(
             map(light, 0.48, 0.85, 210, 250), 210, 250);
-
           fill(brightness);
           circle(px, py, size);
 
         // Gray squares with black dots
         } else if (light > 0.48) {
-
           fill(190);
           square(px, py, size * 0.95);
-
           fill(8);
           circle(px, py, size * 0.55);
 
         // Gray midtones
         } else if (light > 0.28) {
-
           let gray = map(light, 0.28, 0.48, 140, 190);
 
           if (shapeSelection < 0.35) {
-
             fill(gray);
             square(px, py, size * 0.95);
-
             let hole = map(light, 0.28, 0.48, 0.65, 0);
-
             fill(8);
             circle(px, py, size * hole);
 
           } else {
-
             fill(gray);
             circle(px, py, size * 0.85);
           }
 
         // Gray circles
         } else if (light > 0.16) {
-
           let gray = map(light, 0.16, 0.28, 100, 140);
-
           fill(gray);
           circle(px, py, size * 0.85);
 
         // Dark gray circles
         } else {
-
           fill(map(light, 0, 0.16, 65, 100));
           circle(px, py, size * 0.85);
         }
